@@ -18,6 +18,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.BrandPayload;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket;
 //?}
 //? if >=1.21.11 {
 /*import net.minecraft.resources.Identifier;
@@ -112,6 +113,13 @@ public class ClientConnectionMixin {
                 ctx.write(msg, promise);
                 return;
             }
+
+            // A vanilla client answers every login plugin query with "not understood"
+            if (packet instanceof ServerboundCustomQueryAnswerPacket answer && answer.payload() != null
+                    && opsec$isVanillaSpoofing()) {
+                ctx.write(new ServerboundCustomQueryAnswerPacket(answer.transactionId(), null), promise);
+                return;
+            }
             
             if (!(packet instanceof ServerboundCustomPayloadPacket customPayloadPacket)) {
                 ctx.write(msg, promise);
@@ -140,6 +148,15 @@ public class ClientConnectionMixin {
             //?}
 
             OpsecConfig config = OpsecConfig.getInstance();
+            // Catches brand payloads sent by mods directly instead of via ClientBrandRetriever
+            if (payload instanceof BrandPayload brandPayload && config.shouldSpoofBrand()) {
+                String brand = config.getSettings().getEffectiveBrand();
+                if (!brand.equals(brandPayload.brand())) {
+                    ctx.write(new ServerboundCustomPayloadPacket(new BrandPayload(brand)), promise);
+                    return;
+                }
+            }
+
             if (!config.shouldSpoofChannels()) {
                 ctx.write(msg, promise);
                 return;
@@ -188,7 +205,19 @@ public class ClientConnectionMixin {
                             return;
                         }
                     }
-                    //?}
+                    //?} else {
+                    /*if (payload instanceof backrup.opsecv2.protection.RawRegisterPayload) {
+                        ctx.write(msg, promise);
+                        return;
+                    }
+                    List<ResourceLocation> filtered = backrup.opsecv2.protection.RawRegisterPayload.readChannels(payload)
+                        .stream().filter(ModRegistry::isWhitelistedChannel).toList();
+                    if (!filtered.isEmpty()) {
+                        ctx.write(new ServerboundCustomPayloadPacket(
+                            backrup.opsecv2.protection.RawRegisterPayload.of(payloadId, filtered)), promise);
+                        return;
+                    }
+                    *///?}
                     promise.setSuccess();
                     return;
                 }
@@ -225,12 +254,38 @@ public class ClientConnectionMixin {
         }
         handleOutgoingPacket(packet, ci, (Connection)(Object)this);
     }
-    
+
+    //? if <1.20.2 {
+    /*// Fabric answers login queries through this overload, which skips send(Packet)
+    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V", at = @At("HEAD"), cancellable = true)
+    private void opsec$onSendWithListener(Packet<?> packet, net.minecraft.network.PacketSendListener listener, CallbackInfo ci) {
+        if (packet instanceof net.minecraft.network.protocol.login.ServerboundCustomQueryPacket answer
+                && answer.getData() != null && opsec$isVanillaSpoofing()) {
+            ci.cancel();
+            ((Connection) (Object) this).send(
+                new net.minecraft.network.protocol.login.ServerboundCustomQueryPacket(answer.getTransactionId(), null), listener);
+        }
+    }
+    *///?}
+
     
     @Unique
     private void handleOutgoingPacket(Packet<?> packet, CallbackInfo ci, Connection connection) {
         //? if <1.20.2 {
         /*if (opsec$sending.get()) {
+            return;
+        }
+
+        // A vanilla client answers every login plugin query with "not understood"
+        if (packet instanceof net.minecraft.network.protocol.login.ServerboundCustomQueryPacket answer
+                && answer.getData() != null && opsec$isVanillaSpoofing()) {
+            ci.cancel();
+            opsec$sending.set(true);
+            try {
+                connection.send(new net.minecraft.network.protocol.login.ServerboundCustomQueryPacket(answer.getTransactionId(), null));
+            } finally {
+                opsec$sending.set(false);
+            }
             return;
         }
 
@@ -340,7 +395,11 @@ public class ClientConnectionMixin {
                 opsec$trackChannelsFromPayload(registrationPayload.channels());
             }
         }
-        //?}
+        //?} else {
+        /*if (MINECRAFT.equals(payloadId.getNamespace()) && REGISTER.equals(payloadId.getPath())) {
+            opsec$trackChannelsFromPayload(backrup.opsecv2.protection.RawRegisterPayload.readChannels(payload));
+        }
+        *///?}
 
         OpsecConfig config = OpsecConfig.getInstance();
         if (!config.shouldSpoofChannels()) {
@@ -371,12 +430,19 @@ public class ClientConnectionMixin {
                     ci.cancel();
                 }
                 //?} else {
-                /*// 1.20.4 and below: fabric-networking-api lacks RegistrationPayload — block
-                // any minecraft:register/unregister payload outright in fabric mode (matches
-                // the post-1.20.5 fabric-blocks-non-whitelisted-channels intent).
-                Opsec.LOGGER.debug("[OpSec] FABRIC MODE - Blocking {} payload (pre-1.20.5 path): {}",
-                    path, payload.getClass().getName());
+                /*List<ResourceLocation> filtered = backrup.opsecv2.protection.RawRegisterPayload.readChannels(payload)
+                    .stream().filter(ModRegistry::isWhitelistedChannel).toList();
+                Opsec.LOGGER.debug("[OpSec] FABRIC MODE - Filtered {}: {} channels kept", path, filtered.size());
                 ci.cancel();
+                if (!filtered.isEmpty()) {
+                    opsec$sending.set(true);
+                    try {
+                        connection.send(new ServerboundCustomPayloadPacket(
+                            backrup.opsecv2.protection.RawRegisterPayload.of(payloadId, filtered)));
+                    } finally {
+                        opsec$sending.set(false);
+                    }
+                }
                 *///?}
                 return;
             }
@@ -448,6 +514,12 @@ public class ClientConnectionMixin {
     }
     //?}
 
+    @Unique
+    private static boolean opsec$isVanillaSpoofing() {
+        OpsecConfig config = OpsecConfig.getInstance();
+        return config.shouldSpoofChannels() && config.getSettings().isVanillaMode();
+    }
+
     /**
      * Track ALL channels from the minecraft:register packet.
      * This is the authoritative source - exactly what the server would see.
@@ -473,7 +545,7 @@ public class ClientConnectionMixin {
         data.getBytes(data.readerIndex(), bytes);
         String joined = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
         List<ResourceLocation> result = new ArrayList<>();
-        for (String token : joined.split(" ")) {
+        for (String token : joined.split("\0")) {
             if (token.isEmpty()) continue;
             ResourceLocation parsed = ResourceLocation.tryParse(token);
             if (parsed != null) result.add(parsed);
@@ -485,7 +557,7 @@ public class ClientConnectionMixin {
     private static net.minecraft.network.FriendlyByteBuf opsec$writeRegisterPayload(List<ResourceLocation> channels) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < channels.size(); i++) {
-            if (i > 0) sb.append(' ');
+            if (i > 0) sb.append('\0');
             sb.append(channels.get(i).toString());
         }
         byte[] bytes = sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
