@@ -9,7 +9,7 @@
 <p align="center">
 <a href="https://github.com/backrup/OpSec-V2/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/backrup/OpSec-V2/total?logo=github&logoColor=white&label=GitHub&color=6e5494"></a>
 <a href="https://github.com/backrup/OpSec-V2/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/backrup/OpSec-V2?logo=github&logoColor=white&label=Release&color=6e5494"></a>
-<img alt="Supported Minecraft Versions" src="https://img.shields.io/badge/Available%20for-1.20%20%E2%80%93%2026.2-6e5494">
+<img alt="Supported Minecraft Versions" src="https://img.shields.io/badge/Available%20for-1.20%20%E2%80%93%2026.4-6e5494">
 </p>
 
 > [!NOTE]
@@ -47,8 +47,8 @@
 
 ## Requirements
 
-- **Minecraft** 1.20 – 26.2
-- **Fabric Loader** 0.16.0+ (0.18.5+ for MC 26.1.x)
+- **Minecraft** 1.20 – 26.4
+- **Fabric Loader** 0.16.0+ (0.18.5+ for MC 26.1.x, 0.19.3+ for 26.2 – 26.3, 0.20.1+ for 26.4)
 - **Fabric API** (matching your Minecraft version)
 
 ### Installation
@@ -83,6 +83,9 @@ If settings are changed while connected to a server it is recommended to reconne
 | **Meteor Fix** | Disable Meteor Client's broken key resolution protection (only shown when Meteor is installed) |
 | **Signing Mode** | Configure [chat signing](#chat-signing-control) behavior:<br/>• **OFF**: Strip signatures (maximum privacy)<br/>• **ON**: Default Minecraft behavior<br/>• **AUTO**: Only sign when required (recommended) |
 | **Disable Telemetry** | Enable/disable [telemetry blocking](#telemetry-blocking) |
+| **Block Cookies** | Answer server cookie requests as if nothing was stored (1.20.5+). Off by default, some networks use cookies across server transfers. Cookie reads and transfers that carry cookies are always reported |
+| **Normalize Client Settings** | Send `en_us` as your language and the default skin layers, so these settings can't link alts. Off by default |
+| **Block Client Command Leaks** | Don't send chat messages that look like client mod commands (`.help`, `#goto`, `$cmd`). Off by default |
 
 #### Whitelist Tab
 
@@ -98,6 +101,7 @@ If settings are changed while connected to a server it is recommended to reconne
 | **Show Alerts** | Display chat messages when tracking is detected |
 | **Show Toasts** | Display popup notifications for important events |
 | **Log Detections** | Log all detection events to game log for transparency |
+| **Update & Integrity Checks** | Check GitHub for updates and verify the jar against the release hash on startup. Turn off to make no requests to GitHub |
 | **Debug Alerts** | Show alerts for all probed keys, even unchanged ones |
 | **Debug Command** | Enable the `/opsec` debug command. Off by default.
 
@@ -108,8 +112,8 @@ If settings are changed while connected to a server it is recommended to reconne
 | **Saved Accounts** | List of added accounts with login/logout and remove buttons |
 | **Refresh All** | Revalidate all account tokens (invalid tokens marked red) |
 | **Add Session Token** | Add a new account using a session (access) token |
-| **Import** | Import accounts from a JSON file |
-| **Export** | Export accounts to a JSON file |
+| **Import** | Import accounts from a JSON file (26.3+: reads `opsec-accounts-export.json` from the game folder) |
+| **Export** | Export accounts to a JSON file (26.3+: writes `opsec-accounts-export.json` to the game folder) |
 
 ### Debug Commands
 
@@ -121,6 +125,7 @@ The `/opsec` command is **off by default** (enable it in Misc → Debug Command)
 | `/opsec info` | Show overview of all tracked mods |
 | `/opsec info <mod>` | Show details for a specific mod (translation keys, keybinds, channels, known packs, shaders) |
 | `/opsec channels` | Show all tracked network channels with whitelist status |
+| `/opsec detections` | Show the last 20 detections this session (cookies, transfers, probes, blocked lookups) |
 
 ### Understanding Alerts
 
@@ -268,7 +273,9 @@ Features that don't overlap remain fully functional: alerts, chat signing, accou
 Servers can query your registered network channels to detect which mods you have installed.
 
 OpSec can conditionally block mod channels that are registered with the server to prevent detection.
-This is enabled by default, its behavior is controlled by the mod whitelist and 
+This is enabled by default, its behavior is controlled by the mod whitelist and [Spoof as Vanilla](#spoof-as-vanilla).
+
+With Spoof as Vanilla on, login plugin queries are answered the way a vanilla client answers them ("not understood"), and any brand payload a mod sends directly is rewritten to the spoofed brand.
 
 ---
 
@@ -330,9 +337,11 @@ Add Minecraft accounts with session tokens and switch between them without resta
 - **Account Switching** - Click an account to login, click again to logout to original account
 - **Token Validation** - Refresh to check if tokens are still valid (expired tokens marked red)
 - **Import/Export** - Backup and restore accounts via JSON files
+- **Encrypted Storage** - Tokens in `config/opsec-accounts.json` are encrypted (AES-GCM). The key is stored in `~/.opsec-v2/token.key`, outside the instance, so sharing a config folder does not share your sessions. Files from the original OpSec are read as-is and encrypted on the next save. Exports stay plaintext so they can be imported elsewhere.
 
 > [!NOTE]
 > Session tokens expire after some time. Use the Refresh button to check validity.
+> If you delete `token.key` or move the config to another computer, saved accounts can't be decrypted and need to be added again (or imported from an export).
 
 ---
 
@@ -389,6 +398,8 @@ OpSec blocks telemetry sending to Mojang when telemetry blocking is enabled. Doe
    ./gradlew :1.21.11:build
    ./gradlew :26.1:build
    ./gradlew :26.2:build
+   ./gradlew :26.3:build
+   ./gradlew :26.4:build
    ```
 
 Output JARs are located in `versions/<minecraft_version>/build/libs/`:
@@ -405,6 +416,8 @@ Output JARs are located in `versions/<minecraft_version>/build/libs/`:
 | 1.21.11 | 1.21.11 |
 | 26.1 | 26.1 – 26.1.2 |
 | 26.2 | 26.2 |
+| 26.3 | 26.3 |
+| 26.4 | 26.4 |
 
 
 ## Credits
