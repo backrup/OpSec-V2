@@ -67,6 +67,13 @@ public class CrackedAccount implements Account {
             *///?}
 
             accessor.opsec$setUser(newUser);
+            //? if >=26.4 {
+            /*var signaling = accessor.opsec$getSignalingClient();
+            if (signaling != null) {
+                signaling.close();
+                accessor.opsec$setSignalingClient(null);
+            }*/
+            //?}
 
             // Use offline services - no authentication needed
             accessor.opsec$setUserApiService(UserApiService.OFFLINE);
@@ -80,7 +87,20 @@ public class CrackedAccount implements Account {
             accessor.opsec$setProfileKeyPairManager(profileKeyPairManager);
 
             // Create social manager with offline service
-            //? if >=26.2 {
+            //? if >=26.4 {
+            /*com.mojang.authlib.services.MinecraftServicesDiscoveryService authService =
+                    com.mojang.authlib.services.MinecraftServicesDiscoveryService.createOffline(mc.getProxy(),
+                            net.minecraft.SharedConstants.getCurrentVersion().id());*/
+            //?} elif >=26.3 {
+            /*com.mojang.authlib.services.MinecraftServicesDiscoveryService authService =
+                    com.mojang.authlib.services.MinecraftServicesDiscoveryService.createOffline(mc.getProxy());*/
+            //?}
+            //? if >=26.3 {
+            /*com.mojang.authlib.services.FriendsService friendsService = authService.createFriendsService("");
+            net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler updateHandler =
+                    new net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler(friendsService, mc);
+            PlayerSocialManager socialManager = new PlayerSocialManager(mc, UserApiService.OFFLINE, friendsService, updateHandler);*/
+            //?} elif >=26.2 {
             /*com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService authService =
                     new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(mc.getProxy());
             com.mojang.authlib.yggdrasil.FriendsService friendsService = authService.createFriendsService("");

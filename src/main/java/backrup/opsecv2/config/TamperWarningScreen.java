@@ -9,11 +9,7 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-//? if >=1.21.11 {
-/*import net.minecraft.util.Util;*/
-//?} else {
-import net.minecraft.Util;
-//?}
+import backrup.opsecv2.util.PlatformUtil;
 
 /**
  * Warning screen displayed when the running jar's SHA-256 does not match the
@@ -71,7 +67,7 @@ public class TamperWarningScreen extends Screen {
 
         // Buttons stacked vertically, centered horizontally
         this.addRenderableWidget(Button.builder(Component.literal(OpsecLang.tr(OpsecStrings.TAMPER_DOWNLOAD)), button -> {
-            Util.getPlatform().openUri(UpdateChecker.getReleaseUrl());
+            PlatformUtil.openUri(UpdateChecker.getReleaseUrl());
             this.onClose();
         }).bounds(centerX - buttonWidth / 2, y, buttonWidth, buttonHeight).build());
 

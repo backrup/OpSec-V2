@@ -1,7 +1,7 @@
 package backrup.opsecv2.mixin.client;
 
 //? if >=1.21.9 {
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import backrup.opsecv2.detection.PacketContext;
 import backrup.opsecv2.protection.TranslationProtectionHandler;
@@ -30,12 +30,12 @@ public class PacketProcessorMixin {
         }
     }
 }
-//?} else {
-/*
+*///?} else {
+
 import org.spongepowered.asm.mixin.Mixin;
 import net.minecraft.network.protocol.PacketUtils;
 
 @Mixin(PacketUtils.class)
 public class PacketProcessorMixin {
 }
-*///?}
+//?}

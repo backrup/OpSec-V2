@@ -9,11 +9,7 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-//? if >=1.21.11 {
-/*import net.minecraft.util.Util;*/
-//?} else {
-import net.minecraft.Util;
-//?}
+import backrup.opsecv2.util.PlatformUtil;
 
 /**
  * Native Minecraft-style screen that notifies the user when a new version of OpSec is available.
@@ -50,7 +46,7 @@ public class UpdateScreen extends Screen {
 
         // Download button (green text)
         this.addRenderableWidget(Button.builder(Component.literal(OpsecLang.tr(OpsecStrings.UPDATE_DOWNLOAD)), button -> {
-            Util.getPlatform().openUri(UpdateChecker.getReleaseUrl());
+            PlatformUtil.openUri(UpdateChecker.getReleaseUrl());
             this.onClose();
         }).bounds(centerX - buttonWidth / 2, firstButtonY, buttonWidth, buttonHeight).build());
 

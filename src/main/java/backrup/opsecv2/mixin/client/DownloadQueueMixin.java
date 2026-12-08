@@ -6,7 +6,11 @@ import com.llamalad7.mixinextras.sugar.Local;
 import backrup.opsecv2.Opsec;
 import backrup.opsecv2.config.OpsecConfig;
 import net.minecraft.client.Minecraft;
+//? if >=26.4 {
+/*import net.minecraft.client.resources.server.DownloadQueue;*/
+//?} else {
 import net.minecraft.server.packs.DownloadQueue;
+//?}
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

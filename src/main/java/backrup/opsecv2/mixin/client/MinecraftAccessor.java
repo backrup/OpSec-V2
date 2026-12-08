@@ -35,6 +35,15 @@ public interface MinecraftAccessor {
     @Accessor("playerSocialManager")
     void opsec$setPlayerSocialManager(PlayerSocialManager manager);
 
+    //? if >=26.4 {
+    /*@Accessor("signalingClient")
+    com.mojang.authlib.services.signaling.MinecraftServicesSignalingService opsec$getSignalingClient();
+
+    @Mutable
+    @Accessor("signalingClient")
+    void opsec$setSignalingClient(com.mojang.authlib.services.signaling.MinecraftServicesSignalingService client);*/
+    //?}
+
     //? if >=1.20.5 {
     @Accessor("downloadedPackSource")
     DownloadedPackSource opsec$getDownloadedPackSource();
