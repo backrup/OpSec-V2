@@ -17,6 +17,7 @@ import net.fabricmc.loader.api.metadata.ModDependency;
 import net.minecraft.resources.ResourceLocation;
 //?}
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -905,7 +906,32 @@ public class ModRegistry {
             return Collections.unmodifiableSet(mapped);
         }
 
-        return Set.of();
+        String prefixOwner = prefixOwnerCache.computeIfAbsent(namespace, ModRegistry::resolveModByIdPrefix);
+        return prefixOwner.isEmpty() ? Set.of() : Set.of(prefixOwner);
+    }
+
+    private static final Map<String, String> prefixOwnerCache = new ConcurrentHashMap<>();
+
+    /**
+     * Unique installed mod whose id starts with the namespace ({@code plasmo} -> {@code plasmovoice},
+     * {@code hypixel} -> {@code hypixel-mod-api}). Ambiguous matches stay unattributed.
+     */
+    private static String resolveModByIdPrefix(String namespace) {
+        if (namespace.length() < MIN_MOD_ID_LEN_FOR_PATH_ATTRIBUTION + 1) return "";
+        List<String> boundary = new ArrayList<>();
+        List<String> plain = new ArrayList<>();
+        for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
+            String id = mod.getMetadata().getId();
+            if (PLATFORM_MODS.contains(id) || id.length() <= namespace.length() || !id.startsWith(namespace)) continue;
+            if ("_.-".indexOf(id.charAt(namespace.length())) >= 0) boundary.add(id);
+            else plain.add(id);
+        }
+        String owner = boundary.size() == 1 ? boundary.get(0)
+                : boundary.isEmpty() && plain.size() == 1 ? plain.get(0) : "";
+        if (!owner.isEmpty()) {
+            Opsec.LOGGER.debug("[ModRegistry] Attributed namespace '{}' to mod '{}' by id prefix", namespace, owner);
+        }
+        return owner;
     }
 
     /**
