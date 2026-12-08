@@ -193,7 +193,7 @@
   "opsec.option.clearCache.tooltip": "Deletes all cached server resource packs\nAlso resets download queue state",
   "opsec.option.keyResolutionSpoofing.tooltip": "Mask translation key values to appear as default vanilla client",
   "opsec.option.fakeDefaultKeybinds.tooltip": "Spoof vanilla keybinds to default values when enabled",
-  "opsec.option.meteorFix.tooltip": "Blacklist a Meteor Client mixin to allow OpSec's proper protection handling",
+  "opsec.option.meteorFix.tooltip": "Disable the sign key protection in older Meteor Client builds, which echoes raw keys, so OpSec's protection handles signs",
   "opsec.option.disableTelemetry.tooltip": "Block telemetry data sent to Mojang",
   "opsec.option.blockCookies.tooltip": "Answer server cookie requests as if nothing was stored, so cookies can't follow you across server transfers. May break networks that rely on transfer cookies.",
   "opsec.option.normalizeClientInfo.tooltip": "Send the server en_us as your language and default skin layers, so these settings can't link your accounts. Server-side translations will be in English.",

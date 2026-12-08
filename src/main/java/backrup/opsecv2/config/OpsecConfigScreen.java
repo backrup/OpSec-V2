@@ -330,21 +330,21 @@ public class OpsecConfigScreen extends Screen {
                                 config.save();
                         }));
 
-                //? if <26.1 {
-                widgets.add(cycleBuilder(COLORED_BOOL_TO_TEXT, List.of(Boolean.TRUE, Boolean.FALSE), settings.isMeteorFix())
-                    .withTooltip(v -> Tooltip.create(OpsecLang.component(OpsecStrings.TOOLTIP_METEOR_FIX)))
-                        .create(0, 0, 230, 20, OpsecLang.component(OpsecStrings.OPTION_METEOR_FIX),
-                            (button, value) -> {
-                                settings.setMeteorFix(value);
-                                config.save();
-                                refreshScreen();
-                        }));
+                if (MeteorMixinCanceller.hasBrokenSignMixins()) {
+                    widgets.add(cycleBuilder(COLORED_BOOL_TO_TEXT, List.of(Boolean.TRUE, Boolean.FALSE), settings.isMeteorFix())
+                        .withTooltip(v -> Tooltip.create(OpsecLang.component(OpsecStrings.TOOLTIP_METEOR_FIX)))
+                            .create(0, 0, 230, 20, OpsecLang.component(OpsecStrings.OPTION_METEOR_FIX),
+                                (button, value) -> {
+                                    settings.setMeteorFix(value);
+                                    config.save();
+                                    refreshScreen();
+                            }));
 
-                // Show warning only when setting differs from what was applied at startup
-                if (MeteorMixinCanceller.needsRestart(settings.isMeteorFix())) {
-                    widgets.add(createSectionHeader(OpsecLang.tr(OpsecStrings.SECTION_RESTART_WARNING)));
+                    // Show warning only when setting differs from what was applied at startup
+                    if (MeteorMixinCanceller.needsRestart(settings.isMeteorFix())) {
+                        widgets.add(createSectionHeader(OpsecLang.tr(OpsecStrings.SECTION_RESTART_WARNING)));
+                    }
                 }
-                //?}
             }
         }
 

@@ -11,137 +11,107 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
- * Cancels Meteor Client's broken AbstractSignEditScreenMixin when the Meteor Fix option is enabled.
+ * Cancels sign editor mixins that replace translation and keybind components with their raw key.
+ * A vanilla client resolves those to the server's fallback text, so echoing the key gives the mod
+ * away. With them cancelled, OpSec's key resolution protection handles signs instead.
  *
- * Meteor's mixin converts TranslatableContents to PlainTextContent.Literal, which:
- * 1. Destroys the fallback value
- * 2. Returns the raw key instead of the expected fallback
- * 3. Exposes the client to anti-spoof detection by servers
+ * <p>Meteor Client shipped this from early 2024 until it was removed in March 2026 (#6186), so
+ * Meteor builds for 1.20.4 through early 1.21.11 have it and later builds don't. Each entry is
+ * only cancelled when the class is actually in the installed jar.
  *
- * By disabling Meteor's mixin, OpSec's proper implementation handles everything correctly,
- * including returning fallback values when present.
- *
- * Note: Changes to this setting require a game restart to take effect.
- *
- * On Minecraft 26.1+ this canceller is a no-op: Meteor Client 26.1.2 removed the targeted
- * AbstractSignEditScreenMixin upstream, so there is nothing to cancel. The UI toggle is
- * also hidden on 26.1+ (see OpsecConfigScreen).
+ * <p>Changes to this setting require a game restart to take effect.
  */
 public class MeteorMixinCanceller implements MixinCanceller {
-    
+
     private static final Logger LOGGER = LoggerFactory.getLogger("OpSec");
-    private static final String METEOR_MIXIN = "meteordevelopment.meteorclient.mixin.AbstractSignEditScreenMixin";
-    
-    private static final boolean meteorFixEnabled;
-    private static final boolean meteorPresent;
-    
-    // Track the value that was applied at startup for UI comparison
-    private static final boolean appliedMeteorFix;
-    
+
+    /** Broken sign mixin class -> owning mod id. */
+    private static final Map<String, String> BROKEN_SIGN_MIXINS = Map.of(
+            "meteordevelopment.meteorclient.mixin.AbstractSignEditScreenMixin", "meteor-client",
+            "me.wolfii.moddetectionpreventer.mixin.AbstractSignEditScreenMixin", "moddetectionpreventer");
+
+    private static final Set<String> presentMixins = findPresentMixins();
+    private static final boolean meteorFixEnabled = readMeteorFixSetting();
+    private static final boolean appliedMeteorFix = meteorFixEnabled && !presentMixins.isEmpty();
+
     static {
-        // Check if Meteor Client is installed
-        meteorPresent = FabricLoader.getInstance().isModLoaded("meteor-client");
-        
-        // Read config to check if Meteor Fix is enabled
-        meteorFixEnabled = readMeteorFixSetting();
-        
-        // Store what was actually applied (only effective if Meteor is present)
-        appliedMeteorFix = meteorPresent && meteorFixEnabled;
-        
-        if (meteorPresent && meteorFixEnabled) {
-            LOGGER.info("[OpSec] Meteor Client detected - Meteor Fix enabled, will disable Meteor's broken key resolution protection");
-        } else if (meteorPresent) {
-            LOGGER.warn("[OpSec] Meteor Client detected - Meteor Fix is DISABLED. Meteor's translation protection may expose your mods to servers!");
+        if (!presentMixins.isEmpty()) {
+            String mods = presentMixins.stream().map(BROKEN_SIGN_MIXINS::get).collect(Collectors.joining(", "));
+            if (meteorFixEnabled) {
+                LOGGER.info("[OpSec] Disabling broken sign key protection from {}, OpSec's protection takes over", mods);
+            } else {
+                LOGGER.warn("[OpSec] {} echoes raw translation keys on signs and Meteor Fix is disabled; servers can detect it", mods);
+            }
+        } else if (FabricLoader.getInstance().isModLoaded("meteor-client")) {
+            LOGGER.info("[OpSec] This Meteor Client build has no sign key protection to disable");
         }
     }
-    
-    /**
-     * Returns whether Meteor Fix was applied at game startup.
-     * Used by the config screen to determine if the setting has changed.
-     */
+
+    /** Whether an installed mod ships one of the broken sign mixins. */
+    public static boolean hasBrokenSignMixins() {
+        return !presentMixins.isEmpty();
+    }
+
+    /** Whether Meteor Fix was applied at game startup. */
     public static boolean wasAppliedAtStartup() {
         return appliedMeteorFix;
     }
-    
-    /**
-     * Returns whether the current config setting differs from what was applied at startup.
-     * If true, a game restart is needed for the change to take effect.
-     */
+
+    /** Whether the current setting differs from what was applied at startup. */
     public static boolean needsRestart(boolean currentSetting) {
-        if (!meteorPresent) {
-            return false; // No restart needed if Meteor isn't installed
-        }
-        return currentSetting != appliedMeteorFix;
+        return hasBrokenSignMixins() && currentSetting != appliedMeteorFix;
     }
-    
+
+    private static Set<String> findPresentMixins() {
+        Set<String> present = new TreeSet<>();
+        FabricLoader loader = FabricLoader.getInstance();
+        BROKEN_SIGN_MIXINS.forEach((mixin, modId) -> loader.getModContainer(modId)
+                .flatMap(mod -> mod.findPath(mixin.replace('.', '/') + ".class"))
+                .ifPresent(path -> present.add(mixin)));
+        return present;
+    }
+
     /**
-     * Read the meteorFix setting directly from the config file.
-     * This runs very early before the full mod initialization, so we can't use OpsecConfig.
-     * 
-     * Meteor Fix is only effective when:
-     * 1. translationProtection is enabled (default: true)
-     * 2. meteorFix is enabled (default: true)
+     * Reads the setting straight from the config file, since this runs before mod initialization.
+     * Meteor Fix only applies while key resolution protection is enabled.
      */
     private static boolean readMeteorFixSetting() {
         Path configPath = FabricLoader.getInstance().getConfigDir().resolve("opsec.json");
-        
-        if (!Files.exists(configPath)) {
-            // Default to enabled
-            return true;
-        }
-        
+        if (!Files.exists(configPath)) return true;
+
         try {
             String content = Files.readString(configPath);
-            if (content == null || content.trim().isEmpty()) {
-                return true;
-            }
-            
+            if (content == null || content.trim().isEmpty()) return true;
+
             JsonObject json = JsonParser.parseString(content).getAsJsonObject();
-            
-            // Check settings
             if (json.has("settings")) {
                 JsonObject settings = json.getAsJsonObject("settings");
-                
-                // If translation protection is disabled, Meteor Fix is also disabled
                 if (settings.has("translationProtection") && !settings.get("translationProtection").getAsBoolean()) {
-                    LOGGER.info("[OpSec] Key resolution protection is disabled, Meteor Fix will not apply");
                     return false;
                 }
-                
-                // Check meteorFix setting
                 if (settings.has("meteorFix")) {
                     return settings.get("meteorFix").getAsBoolean();
                 }
             }
-            
-            // Default to enabled
             return true;
-            
         } catch (IOException | com.google.gson.JsonSyntaxException | IllegalStateException e) {
             LOGGER.warn("[OpSec] Could not read config for Meteor Fix setting, defaulting to enabled: {}", e.getMessage());
             return true;
         }
     }
-    
+
     @Override
     public boolean shouldCancel(List<String> targetClassNames, String mixinClassName) {
-        //? if >=26.1 {
-        /*// Meteor Client 26.1.2 removed AbstractSignEditScreenMixin upstream; nothing to cancel.
-        return false;
-        */
-        //?} else {
-        // Only cancel Meteor's AbstractSignEditScreenMixin when:
-        // 1. Meteor Client is installed
-        // 2. Meteor Fix is enabled in config
-        // 3. This is the specific mixin we want to cancel
-        if (meteorPresent && meteorFixEnabled && METEOR_MIXIN.equals(mixinClassName)) {
-            LOGGER.debug("[OpSec] Cancelling Meteor mixin: {}", mixinClassName);
+        if (appliedMeteorFix && presentMixins.contains(mixinClassName)) {
+            LOGGER.debug("[OpSec] Cancelling mixin: {}", mixinClassName);
             return true;
         }
         return false;
-        //?}
     }
 }
-

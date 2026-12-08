@@ -80,7 +80,7 @@ If settings are changed while connected to a server it is recommended to reconne
 | **Clear Cache** | Delete all cached server resource packs |
 | **Key Resolution Spoofing** | Enable/disable [key resolution protection](#key-resolution-protection) |
 | **Fake Default Keybinds** | Return default vanilla keybind values instead of actual bindings |
-| **Meteor Fix** | Disable Meteor Client's broken key resolution protection (only shown when Meteor is installed) |
+| **Meteor Fix** | Disable the broken sign key protection in older Meteor Client builds (only shown when an affected build is installed) |
 | **Signing Mode** | Configure [chat signing](#chat-signing-control) behavior:<br/>• **OFF**: Strip signatures (maximum privacy)<br/>• **ON**: Default Minecraft behavior<br/>• **AUTO**: Only sign when required (recommended) |
 | **Disable Telemetry** | Enable/disable [telemetry blocking](#telemetry-blocking) |
 | **Block Cookies** | Answer server cookie requests as if nothing was stored (1.20.5+). Off by default, some networks use cookies across server transfers. Cookie reads and transfers that carry cookies are always reported |
@@ -229,7 +229,7 @@ Spoofing vanilla keybinds with **Fake Default Keybinds** enabled (Returns defaul
 
 ### Meteor Fix
 
-Legacy Meteor client a built-in key protection implementation which can lead to guaranteed detection with the key resolution probing.
+Meteor Client builds from early 2024 until March 2026 (1.20.4 through early 1.21.11 builds) ship a built-in sign key protection that leads to guaranteed detection with key resolution probing. Meteor removed it upstream in [#6186](https://github.com/MeteorDevelopment/meteor-client/pull/6186), so newer builds are not affected.
 
 The server can use a specially crafted translation key probe with a fallback value, instead of expecting the raw key from a vanilla client, its expecting the fallback value instead. Meteor client echos the raw key back instead of the server probe's fallback value.
 
@@ -244,7 +244,7 @@ What a Vanilla response would actaully be:
 ```
 'key.meteor-client.open-gui' '⟦FALLBACK⟧'→'⟦FALLBACK⟧'
 ```
-OpSec's bandaid fix for Meteor is to blacklist the `AbstractSignEditScreenMixin` Mixin to disable Meteor's broken key resolution protection. Allowing OpSec's protection to take over, which already handle fallbacks correctly to match the Vanilla response.
+OpSec cancels that `AbstractSignEditScreenMixin` so its own protection takes over, which handles fallbacks correctly to match the vanilla response. The fix checks the installed jar at startup and only applies to builds that contain the mixin, on every supported Minecraft version. [ModDetectionPreventer](https://github.com/JustAlittleWolf/ModDetectionPreventer), which Meteor's implementation was based on, has the same flaw and is handled the same way.
 
 <img width="901" height="107" alt="image" src="https://github.com/user-attachments/assets/506b9c73-6747-40f8-9a56-52c0353034b4" />
 
