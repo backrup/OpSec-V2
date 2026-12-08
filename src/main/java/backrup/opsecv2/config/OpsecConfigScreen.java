@@ -38,9 +38,16 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
+//? if >=1.21.9 {
+/*import net.minecraft.client.input.MouseButtonEvent;*/
+//?}
+
+// No tinyfd on 26.3+ (SDL3), Import/Export use a fixed file there
+//? if <26.3 {
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
+//?}
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -134,13 +141,22 @@ public class OpsecConfigScreen extends Screen {
             createAccountsTab()
         );
         
-        //? if >=26.2 {
-        /*this.tabWidget = net.minecraft.client.gui.components.tabs.MenuTabBar.builder(this.tabManager, this.width)*/
+        //? if >=26.4 {
+        /*        net.minecraft.client.gui.components.tabs.MenuTabBar.Builder tabBuilder =
+                net.minecraft.client.gui.components.tabs.MenuTabBar.builder(this.tabManager, this.width);
+        for (Tab tab : this.tabs) {
+            tabBuilder.addTab(((WidgetTab) tab).getTabTitle(), tab);
+        }
+        this.tabWidget = tabBuilder.build();*/
+        //?} elif >=26.2 {
+        /*this.tabWidget = net.minecraft.client.gui.components.tabs.MenuTabBar.builder(this.tabManager, this.width)
+                .addTabs(this.tabs.toArray(new Tab[0]))
+                .build();*/
         //?} else {
         this.tabWidget = TabNavigationBar.builder(this.tabManager, this.width)
-        //?}
                 .addTabs(this.tabs.toArray(new Tab[0]))
                 .build();
+        //?}
         this.addRenderableWidget(this.tabWidget);
         this.tabWidget.selectTab(this.currentTab, false);
         
@@ -369,6 +385,23 @@ public class OpsecConfigScreen extends Screen {
                     (button, value) -> { settings.setDisableTelemetry(value); config.save(); }));
         }
 
+        //? if >=1.20.5 {
+        widgets.add(cycleBuilder(COLORED_BOOL_TO_TEXT, List.of(Boolean.TRUE, Boolean.FALSE), settings.isBlockCookies())
+                .withTooltip(v -> Tooltip.create(OpsecLang.component(OpsecStrings.TOOLTIP_BLOCK_COOKIES)))
+                .create(0, 0, 230, 20, OpsecLang.component(OpsecStrings.OPTION_BLOCK_COOKIES),
+                (button, value) -> { settings.setBlockCookies(value); config.save(); }));
+        //?}
+
+        widgets.add(cycleBuilder(COLORED_BOOL_TO_TEXT, List.of(Boolean.TRUE, Boolean.FALSE), settings.isNormalizeClientInfo())
+                .withTooltip(v -> Tooltip.create(OpsecLang.component(OpsecStrings.TOOLTIP_NORMALIZE_CLIENT_INFO)))
+                .create(0, 0, 230, 20, OpsecLang.component(OpsecStrings.OPTION_NORMALIZE_CLIENT_INFO),
+                (button, value) -> { settings.setNormalizeClientInfo(value); config.save(); }));
+
+        widgets.add(cycleBuilder(COLORED_BOOL_TO_TEXT, List.of(Boolean.TRUE, Boolean.FALSE), settings.isBlockCommandPrefixes())
+                .withTooltip(v -> Tooltip.create(OpsecLang.component(OpsecStrings.TOOLTIP_BLOCK_COMMAND_PREFIXES)))
+                .create(0, 0, 230, 20, OpsecLang.component(OpsecStrings.OPTION_BLOCK_COMMAND_PREFIXES),
+                (button, value) -> { settings.setBlockCommandPrefixes(value); config.save(); }));
+
         return new WidgetTab(OpsecLang.component(OpsecStrings.TAB_PROTECTION), widgets);
     }
     
@@ -392,6 +425,11 @@ public class OpsecConfigScreen extends Screen {
                 .withTooltip(v -> Tooltip.create(OpsecLang.component(OpsecStrings.TOOLTIP_LOG_DETECTIONS)))
                 .create(0, 0, 230, 20, OpsecLang.component(OpsecStrings.OPTION_LOG_DETECTIONS),
                 (button, value) -> { settings.setLogDetections(value); config.save(); }));
+
+        widgets.add(cycleBuilder(COLORED_BOOL_TO_TEXT, List.of(Boolean.TRUE, Boolean.FALSE), settings.isOnlineChecks())
+                .withTooltip(v -> Tooltip.create(OpsecLang.component(OpsecStrings.TOOLTIP_ONLINE_CHECKS)))
+                .create(0, 0, 230, 20, OpsecLang.component(OpsecStrings.OPTION_ONLINE_CHECKS),
+                (button, value) -> { settings.setOnlineChecks(value); config.save(); }));
 
         // Debug Section
         widgets.add(createSectionHeader(OpsecLang.tr(OpsecStrings.SECTION_DEBUG)));
@@ -602,13 +640,65 @@ public class OpsecConfigScreen extends Screen {
         return new WidgetTab(OpsecLang.component(OpsecStrings.TAB_ACCOUNTS), widgets);
     }
     
+    private static java.nio.file.Path accountsExchangeFile() {
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("opsec-accounts-export.json");
+    }
+
+    private void importAccountsFrom(java.nio.file.Path path) throws java.io.IOException {
+        String content = Files.readString(path, StandardCharsets.UTF_8);
+        int imported = AccountManager.getInstance().importFromJson(content);
+        Minecraft.getInstance().execute(() -> {
+            Opsec.LOGGER.info("[OpSec] Imported {} accounts from {}", imported, path.getFileName());
+            backrup.opsecv2.PrivacyLogger.showToastRaw(
+                OpsecLang.component(OpsecStrings.TOAST_ACCOUNTS_IMPORTED, imported), null);
+            refreshScreen();
+        });
+    }
+
+    private static void exportAccountsTo(java.nio.file.Path path) throws java.io.IOException {
+        String json = AccountManager.getInstance().exportToJson();
+        Files.writeString(path, json, StandardCharsets.UTF_8,
+            StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+        Opsec.LOGGER.info("[OpSec] Exported accounts to {}", path);
+    }
+
+    //? if >=26.3 {
+    /*private void openImportDialog() {
+        java.nio.file.Path file = accountsExchangeFile();
+        if (!Files.isRegularFile(file)) {
+            backrup.opsecv2.PrivacyLogger.showToastRaw(
+                OpsecLang.component(OpsecStrings.TOAST_IMPORT_FILE_MISSING),
+                Component.literal(file.getFileName().toString()));
+            backrup.opsecv2.util.PlatformUtil.openPath(file.getParent());
+            return;
+        }
+        try {
+            importAccountsFrom(file);
+        } catch (Exception e) {
+            Opsec.LOGGER.error("[OpSec] Failed to import accounts: {}", e.getMessage());
+        }
+    }
+
+    private void openExportDialog() {
+        java.nio.file.Path file = accountsExchangeFile();
+        try {
+            exportAccountsTo(file);
+            backrup.opsecv2.PrivacyLogger.showToastRaw(
+                OpsecLang.component(OpsecStrings.TOAST_ACCOUNTS_EXPORTED),
+                Component.literal(file.getFileName().toString()));
+            backrup.opsecv2.util.PlatformUtil.openPath(file.getParent());
+        } catch (Exception e) {
+            Opsec.LOGGER.error("[OpSec] Failed to export accounts: {}", e.getMessage());
+        }
+    }*/
+    //?} else {
     private void openImportDialog() {
         new Thread(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 PointerBuffer filters = stack.mallocPointer(1);
                 filters.put(stack.UTF8("*.json"));
                 filters.flip();
-                
+
                 String result = TinyFileDialogs.tinyfd_openFileDialog(
                     "Import Accounts",
                     "",
@@ -616,68 +706,50 @@ public class OpsecConfigScreen extends Screen {
                     "JSON Files (*.json)",
                     false
                 );
-                
+
                 if (result == null) return;
-                
-                File file = new File(result);
-                String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-                int imported = AccountManager.getInstance().importFromJson(content);
-                
-                // Refresh UI on main thread
-                Minecraft.getInstance().execute(() -> {
-                    if (imported > 0) {
-                        Opsec.LOGGER.info("[OpSec] Imported {} accounts from {}", imported, file.getName());
-                    }
-                    refreshScreen();
-                });
+                importAccountsFrom(new File(result).toPath());
             } catch (Exception e) {
                 Opsec.LOGGER.error("[OpSec] Failed to import accounts: {}", e.getMessage());
             }
         }, "OpSec-Import-Thread").start();
     }
-    
+
     private void openExportDialog() {
         new Thread(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 PointerBuffer filters = stack.mallocPointer(1);
                 filters.put(stack.UTF8("*.json"));
                 filters.flip();
-                
+
                 String result = TinyFileDialogs.tinyfd_saveFileDialog(
                     "Export Accounts",
                     "opsec-accounts-export.json",
                     filters,
                     "JSON Files (*.json)"
                 );
-                
+
                 if (result == null) return;
-                
+
                 File file = new File(result);
                 if (!file.getName().toLowerCase().endsWith(".json")) {
                     file = new File(file.getParentFile(), file.getName() + ".json");
                 }
-                
-                String json = AccountManager.getInstance().exportToJson();
-                Files.write(file.toPath(), json.getBytes(StandardCharsets.UTF_8),
-                    StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
-                    
-                Opsec.LOGGER.info("[OpSec] Exported accounts to {}", file.getPath());
+                exportAccountsTo(file.toPath());
             } catch (Exception e) {
                 Opsec.LOGGER.error("[OpSec] Failed to export accounts: {}", e.getMessage());
             }
         }, "OpSec-Export-Thread").start();
     }
-    
+    //?}
+
     // Custom widget for account row (account button + remove button side by side)
     private static class AccountRowWidget extends AbstractWidget {
         private final Button accountButton;
         private final Button removeButton;
         private final Runnable onAccountClick;
         private final Runnable onRemoveClick;
-        //? if >=1.21.9 {
-        /*private boolean wasMouseDown = false;*/
-        //?}
-        
+
         public AccountRowWidget(String accountName, String tooltip, boolean isActive, Runnable onAccountClick, Runnable onRemoveClick) {
             super(0, 0, 230, 20, Component.empty());
             this.onAccountClick = onAccountClick;
@@ -716,26 +788,19 @@ public class OpsecConfigScreen extends Screen {
             removeButton.setY(getY());
         }
         
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*@Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            updateButtonPositions();
+            accountButton.extractRenderState(graphics);
+            removeButton.extractRenderState(graphics);
+        }*/
+        //?} elif >=26.1 {
         /*@Override
         protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             updateButtonPositions();
             accountButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
             removeButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
-            // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-
-            if (!isMouseDown && wasMouseDown) {
-                // Mouse was just released
-                if (accountButton.isMouseOver(mouseX, mouseY)) {
-                    onAccountClick.run();
-                } else if (removeButton.isMouseOver(mouseX, mouseY)) {
-                    onRemoveClick.run();
-                }
-            }
-            wasMouseDown = isMouseDown;
         }*/
         //?} elif >=1.21.9 {
         /*@Override
@@ -743,20 +808,6 @@ public class OpsecConfigScreen extends Screen {
             updateButtonPositions();
             accountButton.render(graphics, mouseX, mouseY, partialTick);
             removeButton.render(graphics, mouseX, mouseY, partialTick);
-
-            // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-
-            if (!isMouseDown && wasMouseDown) {
-                // Mouse was just released
-                if (accountButton.isMouseOver(mouseX, mouseY)) {
-                    onAccountClick.run();
-                } else if (removeButton.isMouseOver(mouseX, mouseY)) {
-                    onRemoveClick.run();
-                }
-            }
-            wasMouseDown = isMouseDown;
         }*/
         //?} else {
         @Override
@@ -766,9 +817,15 @@ public class OpsecConfigScreen extends Screen {
             removeButton.render(graphics, mouseX, mouseY, partialTick);
         }
         //?}
-        
-        // Forward mouse clicks to child buttons
-        //? if <1.21.9 {
+
+        // Polling GLFW here crashed on 26.2 (Vulkan) and doesn't exist on 26.3+
+        //? if >=1.21.9 {
+        /*@Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            updateButtonPositions();
+            return accountButton.mouseClicked(event, doubleClick) || removeButton.mouseClicked(event, doubleClick);
+        }*/
+        //?} else {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (button == 0) { // Left click only
@@ -783,7 +840,7 @@ public class OpsecConfigScreen extends Screen {
             return false;
         }
         //?}
-        
+
         @Override
         protected void updateWidgetNarration(NarrationElementOutput output) {
             accountButton.updateNarration(output);
@@ -796,10 +853,7 @@ public class OpsecConfigScreen extends Screen {
         private final Button exportButton;
         private final Runnable onImportAction;
         private final Runnable onExportAction;
-        //? if >=1.21.9 {
-        /*private boolean wasMouseDown = false;*/
-        //?}
-        
+
         public ImportExportRowWidget(Runnable onImport, Runnable onExport) {
             super(0, 0, 230, 20, Component.empty());
             this.onImportAction = onImport;
@@ -837,46 +891,24 @@ public class OpsecConfigScreen extends Screen {
             exportButton.setY(getY());
         }
         
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*@Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            updateButtonPositions();
+            importButton.extractRenderState(graphics);
+            exportButton.extractRenderState(graphics);*/
+        //?} elif >=26.1 {
         /*@Override
         protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             updateButtonPositions();
             importButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-            exportButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
-            // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-
-            if (!isMouseDown && wasMouseDown) {
-                // Mouse was just released
-                if (importButton.isMouseOver(mouseX, mouseY)) {
-                    onImportAction.run();
-                } else if (exportButton.isMouseOver(mouseX, mouseY)) {
-                    onExportAction.run();
-                }
-            }
-            wasMouseDown = isMouseDown;*/
+            exportButton.extractRenderState(graphics, mouseX, mouseY, partialTick);*/
         //?} elif >=1.21.9 {
         /*@Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             updateButtonPositions();
             importButton.render(graphics, mouseX, mouseY, partialTick);
-            exportButton.render(graphics, mouseX, mouseY, partialTick);
-
-            // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-
-            if (!isMouseDown && wasMouseDown) {
-                // Mouse was just released
-                if (importButton.isMouseOver(mouseX, mouseY)) {
-                    onImportAction.run();
-                } else if (exportButton.isMouseOver(mouseX, mouseY)) {
-                    onExportAction.run();
-                }
-            }
-            wasMouseDown = isMouseDown;*/
+            exportButton.render(graphics, mouseX, mouseY, partialTick);*/
         //?} else {
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -885,9 +917,14 @@ public class OpsecConfigScreen extends Screen {
             exportButton.render(graphics, mouseX, mouseY, partialTick);
         //?}
         }
-        
-        // Forward mouse clicks to child buttons
-        //? if <1.21.9 {
+
+        //? if >=1.21.9 {
+        /*@Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            updateButtonPositions();
+            return importButton.mouseClicked(event, doubleClick) || exportButton.mouseClicked(event, doubleClick);
+        }*/
+        //?} else {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (button == 0) { // Left click only
@@ -915,9 +952,6 @@ public class OpsecConfigScreen extends Screen {
         private final Button disableAllButton;
         private final Runnable onEnableAll;
         private final Runnable onDisableAll;
-        //? if >=1.21.9 {
-        /*private boolean wasMouseDown = false;*/
-        //?}
 
         public ToggleAllRowWidget(Runnable onEnableAll, Runnable onDisableAll) {
             super(0, 0, 230, 20, Component.empty());
@@ -956,28 +990,19 @@ public class OpsecConfigScreen extends Screen {
             disableAllButton.setY(getY());
         }
 
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*@Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            updateButtonPositions();
+            enableAllButton.extractRenderState(graphics);
+            disableAllButton.extractRenderState(graphics);
+        }*/
+        //?} elif >=26.1 {
         /*@Override
         protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             updateButtonPositions();
             enableAllButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
             disableAllButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
-            // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-
-            if (!isMouseDown && wasMouseDown) {
-                // Mouse was just released
-                if (enableAllButton.isMouseOver(mouseX, mouseY)) {
-                    enableAllButton.playDownSound(Minecraft.getInstance().getSoundManager());
-                    onEnableAll.run();
-                } else if (disableAllButton.isMouseOver(mouseX, mouseY)) {
-                    disableAllButton.playDownSound(Minecraft.getInstance().getSoundManager());
-                    onDisableAll.run();
-                }
-            }
-            wasMouseDown = isMouseDown;
         }*/
         //?} elif >=1.21.9 {
         /*@Override
@@ -985,22 +1010,6 @@ public class OpsecConfigScreen extends Screen {
             updateButtonPositions();
             enableAllButton.render(graphics, mouseX, mouseY, partialTick);
             disableAllButton.render(graphics, mouseX, mouseY, partialTick);
-
-            // Poll mouse state for click detection since mouseClicked API changed
-            long windowHandle = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-            boolean isMouseDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(windowHandle, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-
-            if (!isMouseDown && wasMouseDown) {
-                // Mouse was just released
-                if (enableAllButton.isMouseOver(mouseX, mouseY)) {
-                    enableAllButton.playDownSound(Minecraft.getInstance().getSoundManager());
-                    onEnableAll.run();
-                } else if (disableAllButton.isMouseOver(mouseX, mouseY)) {
-                    disableAllButton.playDownSound(Minecraft.getInstance().getSoundManager());
-                    onDisableAll.run();
-                }
-            }
-            wasMouseDown = isMouseDown;
         }*/
         //?} else {
         @Override
@@ -1011,8 +1020,13 @@ public class OpsecConfigScreen extends Screen {
         }
         //?}
 
-        // Forward mouse clicks to child buttons
-        //? if <1.21.9 {
+        //? if >=1.21.9 {
+        /*@Override
+        public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+            updateButtonPositions();
+            return enableAllButton.mouseClicked(event, doubleClick) || disableAllButton.mouseClicked(event, doubleClick);
+        }*/
+        //?} else {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             if (button == 0) { // Left click only
@@ -1301,19 +1315,26 @@ public class OpsecConfigScreen extends Screen {
         } else {
             animationTicks = 0;
         }
-        //? if >=1.21.9
-        pollVersionLabelClick();
     }
 
-    //? if <1.21.9 {
+    //? if >=1.21.9 {
     /*@Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0 && isOverVersionLabel(event.x(), event.y())) {
+            openReleaseUrl();
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }*/
+    //?} else {
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && isOverVersionLabel(mouseX, mouseY)) {
             openReleaseUrl();
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
-    }*/
+    }
     //?}
 
     private boolean isOverVersionLabel(double mouseX, double mouseY) {
@@ -1322,35 +1343,8 @@ public class OpsecConfigScreen extends Screen {
                 && mouseY >= versionLabel.getY() && mouseY < versionLabel.getY() + versionLabel.getHeight();
     }
 
-    private boolean versionLabelMouseWasDown = false;
-
-    private void pollVersionLabelClick() {
-        if (!versionOutdated || versionLabel == null) return;
-        long window = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-        boolean isDown = org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-        if (!isDown && versionLabelMouseWasDown) {
-            double[] mx = new double[1], my = new double[1];
-            org.lwjgl.glfw.GLFW.glfwGetCursorPos(window, mx, my);
-            double scale = this.minecraft.getWindow().getGuiScale();
-            double guiX = mx[0] / scale;
-            double guiY = my[0] / scale;
-            if (isOverVersionLabel(guiX, guiY)) {
-                openReleaseUrl();
-            }
-        }
-        versionLabelMouseWasDown = isDown;
-    }
-
     private void openReleaseUrl() {
-        try {
-            //? if >=1.21.11 {
-            /*net.minecraft.util.Util.getPlatform().openUri(UpdateChecker.getReleaseUrl());*/
-            //?} else {
-            net.minecraft.Util.getPlatform().openUri(UpdateChecker.getReleaseUrl());
-            //?}
-        } catch (Exception e) {
-            Opsec.LOGGER.warn("[OpSec] Failed to open release URL: {}", e.getMessage());
-        }
+        backrup.opsecv2.util.PlatformUtil.openUri(UpdateChecker.getReleaseUrl());
     }
 
     @Override
@@ -1376,7 +1370,6 @@ public class OpsecConfigScreen extends Screen {
             this.scrollableList = new ScrollableWidgetList(Minecraft.getInstance(), 300, 200, 0, widgets);
         }
 
-        @Override
         public Component getTabTitle() {
             return title;
         }
@@ -1551,7 +1544,17 @@ public class OpsecConfigScreen extends Screen {
             }*/
             //?}
 
-            //? if >=26.1 {
+            //? if >=26.4 {
+            /*@Override
+            public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+                // Center the widget horizontally on the screen
+                int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+                int centerX = (screenWidth - widget.getWidth()) / 2;
+                widget.setX(centerX);
+                widget.setY(this.getContentY());
+                widget.extractRenderState(graphics);
+            }*/
+            //?} elif >=26.1 {
             /*@Override
             public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
                 // Center the widget horizontally on the screen

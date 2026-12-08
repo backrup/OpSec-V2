@@ -101,6 +101,12 @@ public class SpoofSettings {
     
     // Privacy
     private boolean disableTelemetry = true;
+    // Off by default: a few networks rely on cookies to carry state across transfers
+    private boolean blockCookies = false;
+    // GitHub update check and release-hash integrity check
+    private boolean onlineChecks = true;
+    private boolean normalizeClientInfo = false;
+    private boolean blockCommandPrefixes = false;
     
     // UI Settings
     private int buttonX = -1;
@@ -194,6 +200,18 @@ public class SpoofSettings {
 
     public boolean isDisableTelemetry() { return disableTelemetry; }
     public void setDisableTelemetry(boolean disableTelemetry) { this.disableTelemetry = disableTelemetry; }
+
+    public boolean isBlockCookies() { return blockCookies; }
+    public void setBlockCookies(boolean blockCookies) { this.blockCookies = blockCookies; }
+
+    public boolean isOnlineChecks() { return onlineChecks; }
+    public void setOnlineChecks(boolean onlineChecks) { this.onlineChecks = onlineChecks; }
+
+    public boolean isNormalizeClientInfo() { return normalizeClientInfo; }
+    public void setNormalizeClientInfo(boolean normalizeClientInfo) { this.normalizeClientInfo = normalizeClientInfo; }
+
+    public boolean isBlockCommandPrefixes() { return blockCommandPrefixes; }
+    public void setBlockCommandPrefixes(boolean blockCommandPrefixes) { this.blockCommandPrefixes = blockCommandPrefixes; }
     
     public int[] getButtonPosition() {
         if (buttonX < 0 || buttonY < 0) return null;
@@ -261,6 +279,10 @@ public class SpoofSettings {
         json.addProperty("debugCommand", debugCommand);
         json.addProperty("signingMode", signingMode.name());
         json.addProperty("disableTelemetry", disableTelemetry);
+        json.addProperty("blockCookies", blockCookies);
+        json.addProperty("onlineChecks", onlineChecks);
+        json.addProperty("normalizeClientInfo", normalizeClientInfo);
+        json.addProperty("blockCommandPrefixes", blockCommandPrefixes);
         json.addProperty("buttonX", buttonX);
         json.addProperty("buttonY", buttonY);
         json.addProperty("skippedUpdateVersion", skippedUpdateVersion);
@@ -342,6 +364,10 @@ public class SpoofSettings {
             }
         }
         if (json.has("disableTelemetry")) s.disableTelemetry = json.get("disableTelemetry").getAsBoolean();
+        if (json.has("blockCookies")) s.blockCookies = json.get("blockCookies").getAsBoolean();
+        if (json.has("onlineChecks")) s.onlineChecks = json.get("onlineChecks").getAsBoolean();
+        if (json.has("normalizeClientInfo")) s.normalizeClientInfo = json.get("normalizeClientInfo").getAsBoolean();
+        if (json.has("blockCommandPrefixes")) s.blockCommandPrefixes = json.get("blockCommandPrefixes").getAsBoolean();
         if (json.has("buttonX")) s.buttonX = json.get("buttonX").getAsInt();
         if (json.has("buttonY")) s.buttonY = json.get("buttonY").getAsInt();
         if (json.has("skippedUpdateVersion")) s.skippedUpdateVersion = json.get("skippedUpdateVersion").getAsString();
@@ -399,6 +425,10 @@ public class SpoofSettings {
         this.debugCommand = other.debugCommand;
         this.signingMode = other.signingMode;
         this.disableTelemetry = other.disableTelemetry;
+        this.blockCookies = other.blockCookies;
+        this.onlineChecks = other.onlineChecks;
+        this.normalizeClientInfo = other.normalizeClientInfo;
+        this.blockCommandPrefixes = other.blockCommandPrefixes;
         this.buttonX = other.buttonX;
         this.buttonY = other.buttonY;
         this.skippedUpdateVersion = other.skippedUpdateVersion;

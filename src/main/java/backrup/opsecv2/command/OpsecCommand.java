@@ -1,5 +1,6 @@
 package backrup.opsecv2.command;
 
+import backrup.opsecv2.PrivacyLogger;
 import backrup.opsecv2.config.OpsecConfig;
 import backrup.opsecv2.config.SpoofSettings;
 import backrup.opsecv2.lang.OpsecLang;
@@ -22,7 +23,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 //? if >=1.21.11 {
@@ -40,7 +40,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Debug command for OpSec mod.
- * Usage: /opsec info [mod name]
+ * Usage: /opsec info [mod name], /opsec channels, /opsec detections
  */
 public class OpsecCommand {
     
@@ -80,6 +80,13 @@ public class OpsecCommand {
                     ClientCommandManager.literal("channels")
                     //?}
                     .executes(OpsecCommand::showAllChannels))
+                .then(
+                    //? if >=26.1 {
+                    /*ClientCommands.literal("detections")*/
+                    //?} else {
+                    ClientCommandManager.literal("detections")
+                    //?}
+                    .executes(OpsecCommand::showDetections))
         );
     }
     
@@ -93,7 +100,23 @@ public class OpsecCommand {
         source.sendFeedback(Component.empty());
         source.sendFeedback(info(OpsecLang.tr(OpsecStrings.COMMAND_HELP_INFO)));
         source.sendFeedback(info(OpsecLang.tr(OpsecStrings.COMMAND_HELP_CHANNELS)));
+        source.sendFeedback(info(OpsecLang.tr(OpsecStrings.COMMAND_HELP_DETECTIONS)));
         
+        return 1;
+    }
+
+    private static int showDetections(CommandContext<FabricClientCommandSource> ctx) {
+        FabricClientCommandSource source = ctx.getSource();
+        List<String> detections = PrivacyLogger.getRecentDetections();
+
+        source.sendFeedback(header(OpsecLang.tr(OpsecStrings.COMMAND_DETECTIONS_HEADER)));
+        if (detections.isEmpty()) {
+            source.sendFeedback(dim(OpsecLang.tr(OpsecStrings.COMMAND_DETECTIONS_NONE)));
+            return 1;
+        }
+        for (String entry : detections) {
+            source.sendFeedback(listItem(entry));
+        }
         return 1;
     }
     
@@ -117,7 +140,13 @@ public class OpsecCommand {
             }
         }
 
-        return SharedSuggestionProvider.suggest(modNames, builder);
+        String remaining = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
+        for (String name : modNames) {
+            if (name.toLowerCase(java.util.Locale.ROOT).startsWith(remaining)) {
+                builder.suggest(name);
+            }
+        }
+        return builder.buildFuture();
     }
     
     /**

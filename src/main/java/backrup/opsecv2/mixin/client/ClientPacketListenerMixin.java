@@ -156,6 +156,20 @@ public abstract class ClientPacketListenerMixin {
         return original.call(encoder, body);
     }
 
+    // Catches client-mod commands (.help, #goto) that leak to chat when the mod isn't handling them
+    @Unique
+    private static final java.util.regex.Pattern OPSEC_COMMAND_PREFIX = java.util.regex.Pattern.compile("^[.#$][A-Za-z]");
+
+    @Inject(method = "sendChat", at = @At("HEAD"), cancellable = true)
+    private void opsec$blockCommandPrefix(String message, CallbackInfo ci) {
+        if (OpsecConfig.getInstance().getSettings().isBlockCommandPrefixes()
+                && OPSEC_COMMAND_PREFIX.matcher(message).find()) {
+            PrivacyLogger.alert(PrivacyLogger.AlertType.WARNING,
+                    backrup.opsecv2.lang.OpsecLang.tr(backrup.opsecv2.lang.OpsecStrings.ALERT_CHAT_PREFIX_BLOCKED, message.substring(0, 1)));
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "close", at = @At("HEAD"))
     private void onClose(CallbackInfo ci) {
         opsec$shutdownScheduler();

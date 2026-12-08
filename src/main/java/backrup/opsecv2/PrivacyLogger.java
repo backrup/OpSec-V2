@@ -11,7 +11,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 import java.net.URI;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,6 +41,10 @@ public class PrivacyLogger {
     private static final Set<String> pendingPortScans = ConcurrentHashMap.newKeySet();
     private static final AtomicInteger totalPortScansBlocked = new AtomicInteger(0);
     private static final AtomicBoolean portScanSummaryShown = new AtomicBoolean(false);
+
+    private static final int MAX_RECENT_DETECTIONS = 20;
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final Deque<String> recentDetections = new ArrayDeque<>();
     
     private static boolean isToastOnCooldown(String cooldownKey, long cooldownMs) {
         long now = System.currentTimeMillis();
@@ -220,8 +230,19 @@ public class PrivacyLogger {
     }
     
     public static void logDetection(String category, String details) {
+        synchronized (recentDetections) {
+            if (recentDetections.size() >= MAX_RECENT_DETECTIONS) recentDetections.removeFirst();
+            recentDetections.addLast(LocalTime.now().format(TIME_FORMAT) + " [" + category + "] " + details);
+        }
         if (!OpsecConfig.getInstance().isLogDetections()) return;
         Opsec.LOGGER.info("[Detection:{}] {}", category, details);
+    }
+
+    /** Most recent detections this session, oldest first. */
+    public static List<String> getRecentDetections() {
+        synchronized (recentDetections) {
+            return new ArrayList<>(recentDetections);
+        }
     }
     
     /**

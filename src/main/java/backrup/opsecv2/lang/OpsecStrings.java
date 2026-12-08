@@ -78,6 +78,10 @@ public final class OpsecStrings {
 
     public static final String OPTION_CHAT_SIGNING = "opsec.option.chatSigning";
     public static final String OPTION_DISABLE_TELEMETRY = "opsec.option.disableTelemetry";
+    public static final String OPTION_BLOCK_COOKIES = "opsec.option.blockCookies";
+    public static final String OPTION_ONLINE_CHECKS = "opsec.option.onlineChecks";
+    public static final String OPTION_NORMALIZE_CLIENT_INFO = "opsec.option.normalizeClientInfo";
+    public static final String OPTION_BLOCK_COMMAND_PREFIXES = "opsec.option.blockCommandPrefixes";
 
     public static final String OPTION_SHOW_ALERTS = "opsec.option.showAlerts";
     public static final String OPTION_SHOW_TOASTS = "opsec.option.showToasts";
@@ -137,10 +141,25 @@ public final class OpsecStrings {
     public static final String TOAST_KEYRESOLUTION = "opsec.toast.keyresolution";
     public static final String HINT_ALERTS_CAN_BE_DISABLED = "opsec.hint.alertsCanBeDisabled";
 
+    // Account import/export toasts
+    public static final String ACCOUNT_ERROR_RATE_LIMITED = "opsec.account.error.rateLimited";
+    public static final String ACCOUNT_ERROR_NETWORK = "opsec.account.error.network";
+    public static final String TOAST_COOKIE_STORED = "opsec.toast.cookieStored";
+    public static final String ALERT_TRANSFER_COOKIES = "opsec.alert.transferCookies";
+    public static final String ALERT_COOKIE_READ = "opsec.alert.cookieRead";
+    public static final String ALERT_COOKIE_BLOCKED = "opsec.alert.cookieBlocked";
+    public static final String ALERT_CHAT_PREFIX_BLOCKED = "opsec.alert.chatPrefixBlocked";
+    public static final String TOAST_ACCOUNTS_IMPORTED = "opsec.toast.accountsImported";
+    public static final String TOAST_ACCOUNTS_EXPORTED = "opsec.toast.accountsExported";
+    public static final String TOAST_IMPORT_FILE_MISSING = "opsec.toast.importFileMissing";
+
     // /opsec command output
     public static final String COMMAND_HELP_HEADER = "opsec.command.help.header";
     public static final String COMMAND_HELP_INFO = "opsec.command.help.info";
     public static final String COMMAND_HELP_CHANNELS = "opsec.command.help.channels";
+    public static final String COMMAND_HELP_DETECTIONS = "opsec.command.help.detections";
+    public static final String COMMAND_DETECTIONS_HEADER = "opsec.command.detections.header";
+    public static final String COMMAND_DETECTIONS_NONE = "opsec.command.detections.none";
 
     public static final String COMMAND_OVERVIEW_HEADER = "opsec.command.overview.header";
     public static final String COMMAND_OVERVIEW_TOTAL_MODS = "opsec.command.overview.totalMods";
@@ -227,6 +246,10 @@ public final class OpsecStrings {
     public static final String TOOLTIP_FAKE_DEFAULT_KEYBINDS = "opsec.option.fakeDefaultKeybinds.tooltip";
     public static final String TOOLTIP_METEOR_FIX = "opsec.option.meteorFix.tooltip";
     public static final String TOOLTIP_DISABLE_TELEMETRY = "opsec.option.disableTelemetry.tooltip";
+    public static final String TOOLTIP_BLOCK_COOKIES = "opsec.option.blockCookies.tooltip";
+    public static final String TOOLTIP_ONLINE_CHECKS = "opsec.option.onlineChecks.tooltip";
+    public static final String TOOLTIP_NORMALIZE_CLIENT_INFO = "opsec.option.normalizeClientInfo.tooltip";
+    public static final String TOOLTIP_BLOCK_COMMAND_PREFIXES = "opsec.option.blockCommandPrefixes.tooltip";
     public static final String TOOLTIP_SHOW_ALERTS = "opsec.option.showAlerts.tooltip";
     public static final String TOOLTIP_SHOW_TOASTS = "opsec.option.showToasts.tooltip";
     public static final String TOOLTIP_LOG_DETECTIONS = "opsec.option.logDetections.tooltip";
