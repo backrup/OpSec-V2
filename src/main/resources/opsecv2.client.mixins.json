@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "backrup.opsecv2.mixin.client",
-	"refmap": "client-opsecv2.refmap.json",
+	"refmap": "opsecv2.refmap.json",
 	"compatibilityLevel": "${mixin_compat_level}",
 	"client": [
 		"ClientBrandRetrieverMixin",

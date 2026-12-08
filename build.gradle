@@ -68,11 +68,10 @@ if (remapJarTask != null) {
 }
 
 loom {
-    splitEnvironmentSourceSets()
+    // Client-only mod ("environment": "client"): all code and resources live in src/main.
     mods {
         create("opsecv2") {
             sourceSet(sourceSets.main)
-            sourceSet(sourceSets.client)
         }
     }
     if (!isUnobfuscated) {
@@ -80,16 +79,6 @@ loom {
             useLegacyMixinAp = true
             defaultRefmapName = "opsecv2.refmap.json"
         }
-    }
-}
-
-sourceSets {
-    main {
-        resources.srcDirs("src/main/resources")
-    }
-    client {
-        java.srcDirs("src/client/java")
-        resources.srcDirs("src/client/resources")
     }
 }
 
