@@ -1,34 +1,35 @@
 {
 	"schemaVersion": 1,
-	"id": "opsec",
+	"id": "opsecv2",
 	"version": "${version}",
-	"name": "OpSec",
-	"description": "Advanced client brand spoofing, tracking exploit protections, and other privacy focused features.",
+	"name": "OpSec-V2",
+	"description": "Advanced client brand spoofing, tracking exploit protections, and other privacy focused features. A continuation of OpSec by Aurick.",
 	"authors": [
-		"Aurick"
+		"Aurick (original author)",
+		"backrup"
 	],
 	"contact": {
-		"homepage": "https://modrinth.com/mod/opsec",
-		"sources": "https://github.com/aurickk/OpSec",
-		"issues": "https://github.com/aurickk/OpSec/issues"
+		"homepage": "https://github.com/backrup/OpSec-V2",
+		"sources": "https://github.com/backrup/OpSec-V2",
+		"issues": "https://github.com/backrup/OpSec-V2/issues"
 	},
 	"license": "GPL-3.0-only",
-	"icon": "assets/opsec/icon.png",
+	"icon": "assets/opsecv2/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"aurick.opsec.mod.OpsecClient"
+			"backrup.opsecv2.OpsecClient"
 		],
 		"modmenu": [
-			"aurick.opsec.mod.config.OpsecModMenuIntegration"
+			"backrup.opsecv2.config.OpsecModMenuIntegration"
 		],
 		"mixinsquared": [
-			"aurick.opsec.mod.mixin.MeteorMixinCanceller"
+			"backrup.opsecv2.mixin.MeteorMixinCanceller"
 		]
 	},
 	"mixins": [
 		{
-			"config": "opsec.client.mixins.json",
+			"config": "opsecv2.client.mixins.json",
 			"environment": "client"
 		}
 	],
@@ -36,6 +37,7 @@
 		"exploitpreventer": "*"
 	},
 	"breaks": {
+		"opsec": "*",
 		"ichor": "*",
 		"labymod": "*",
 		"autismsexdefender": "*"

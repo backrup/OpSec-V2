@@ -1,29 +1,29 @@
 <p align="center">
 <img src="https://github.com/user-attachments/assets/9adba640-2570-4c22-9355-4f13aa5d4507" alt="opsectransparent" width="15%"/>
 </p>
-<h1 align="center">OpSec</h1>
+<h1 align="center">OpSec-V2</h1>
 
 
 <p align="center">A client-side Minecraft mod that provides protection against client fingerprinting, tracking exploits, and other privacy focused features.</p>
 
 <p align="center">
-<a href="https://modrinth.com/mod/opsec"><img alt="Modrinth Downloads" src="https://img.shields.io/modrinth/dt/opsec?logo=modrinth&logoColor=white&label=Modrinth&color=00AF5C"></a>
-<a href="https://modrinth.com/mod/opsec/versions"><img alt="Supported Minecraft Versions" src="https://img.shields.io/badge/Available%20for-1.20%20%E2%80%93%2026.2-00AF5C"></a>
-<a href="https://www.curseforge.com/minecraft/mc-mods/opsec"><img alt="CurseForge Downloads" src="https://img.shields.io/curseforge/dt/1519411?logo=curseforge&logoColor=white&label=Curseforge&color=F16436"></a>
-<a href="https://www.curseforge.com/minecraft/mc-mods/opsec"><img alt="Supported Minecraft Versions" src="https://img.shields.io/badge/Available%20for-1.20%20%E2%80%93%2026.2-F16436"></a>
-<a href="https://github.com/aurickk/OpSec/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/aurickk/OpSec/total?logo=github&logoColor=white&label=GitHub&color=6e5494"></a>
-<a href="https://github.com/aurickk/OpSec/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/aurickk/OpSec?logo=github&logoColor=white&label=Release&color=6e5494"></a>
+<a href="https://github.com/backrup/OpSec-V2/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/backrup/OpSec-V2/total?logo=github&logoColor=white&label=GitHub&color=6e5494"></a>
+<a href="https://github.com/backrup/OpSec-V2/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/backrup/OpSec-V2?logo=github&logoColor=white&label=Release&color=6e5494"></a>
+<img alt="Supported Minecraft Versions" src="https://img.shields.io/badge/Available%20for-1.20%20%E2%80%93%2026.2-6e5494">
 </p>
+
+> [!NOTE]
+> **OpSec-V2 is a community continuation of [OpSec](https://github.com/aurickk/OpSec) by [Aurick](https://github.com/aurickk)**, which was archived in August 2026. All credit for the original mod goes to Aurick. OpSec-V2 picks up where it left off with fixes and maintenance, under the same GPL-3.0 license.
+>
+> **Switching from OpSec:** remove the original OpSec jar and drop in OpSec-V2. Don't install both at once; OpSec-V2 refuses to load next to the original. OpSec-V2 uses the same settings and saved-accounts files as the original (`config/opsec.json` and `config/opsec-accounts.json`), so everything carries over with nothing to migrate, and switching back works the same way. In game everything works as before, including the `OpSec` button and the `/opsec` command.
 
 
 > [!WARNING]
 > This is a passion project built and maintained with **AI**.
 
 > [!IMPORTANT]
-> Fake phishing sites and Discord servers has been distributing **trojanized** builds of OpSec. Only download OpSec from these official sources:
-> - **[Modrinth](https://modrinth.com/mod/opsec)**
-> - **[GitHub Releases](https://github.com/aurickk/OpSec/releases)**
-> - **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/opsec)** (updated less frequently)
+> Fake phishing sites and Discord servers have distributed **trojanized** builds of OpSec. Only download OpSec-V2 from its official source:
+> - **[GitHub Releases](https://github.com/backrup/OpSec-V2/releases)**
 >
 > Builds from anywhere else are not official and may be malicious.
 
@@ -55,7 +55,7 @@
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for your Minecraft version
 2. Download the latest [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version
-3. Download the latest `opsec-[minecraft_version]+[version].jar` from the [Releases](https://github.com/aurickk/OpSec/releases/) page
+3. Download the latest `opsec-v2-[minecraft_version]+[version].jar` from the [Releases](https://github.com/backrup/OpSec-V2/releases/) page
 4. Place both mods in your `.minecraft/mods` folder
 5. Launch Minecraft
 
@@ -362,8 +362,8 @@ OpSec blocks telemetry sending to Mojang when telemetry blocking is enabled. Doe
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/aurickk/OpSec.git
-   cd OpSec
+   git clone https://github.com/backrup/OpSec-V2.git
+   cd OpSec-V2
    ```
 
 2. **Build all versions**
@@ -407,6 +407,11 @@ Output JARs are located in `versions/<minecraft_version>/build/libs/`:
 | 26.2 | 26.2 |
 
 
+## Credits
+
+- **[Aurick](https://github.com/aurickk)**: original author of [OpSec](https://github.com/aurickk/OpSec), on which OpSec-V2 is based
+- **backrup**: OpSec-V2 maintainer
+
 ## References
 
 - [ExploitPreventer](https://github.com/NikOverflow/ExploitPreventer) - Local URL blocking and server key resolution protection anti-measures
@@ -420,4 +425,4 @@ Output JARs are located in `versions/<minecraft_version>/build/libs/`:
 
 ## Disclaimer
 
-OpSec is a privacy tool designed to protect players from unwanted client fingerprinting and tracking. It is not intended or encouraged for use in bypassing server rules, evading bans, or gaining unfair advantages. Users are responsible for complying with the rules and terms of service of any server they connect to.
+OpSec-V2 is a privacy tool designed to protect players from unwanted client fingerprinting and tracking. It is not intended or encouraged for use in bypassing server rules, evading bans, or gaining unfair advantages. Users are responsible for complying with the rules and terms of service of any server they connect to.
