@@ -26,12 +26,13 @@ public class LocalAddressUtil {
      * Uses DNS resolution via {@link InetAddress#getAllByName(String)} to resolve ALL addresses
      * for a host (including multi-homed), catching DNS rebinding attacks.
      *
-     * <p>Checks four address categories:
+     * <p>Checks these address categories:
      * <ul>
      *   <li>{@link InetAddress#isAnyLocalAddress()} - 0.0.0.0</li>
      *   <li>{@link InetAddress#isLoopbackAddress()} - 127.x.x.x, ::1</li>
      *   <li>{@link InetAddress#isSiteLocalAddress()} - 10.x, 172.16-31.x, 192.168.x</li>
      *   <li>{@link InetAddress#isLinkLocalAddress()} - 169.254.x, fe80::</li>
+     *   <li>0.0.0.0/8, CGNAT / Tailscale 100.64.0.0/10 and IPv6 unique-local fc00::/7</li>
      * </ul>
      *
      * @param host the hostname to check
@@ -44,10 +45,18 @@ public class LocalAddressUtil {
             if (address.isAnyLocalAddress()
                     || address.isLoopbackAddress()
                     || address.isSiteLocalAddress()
-                    || address.isLinkLocalAddress()) {
+                    || address.isLinkLocalAddress()
+                    || isPrivateRange(address.getAddress())) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean isPrivateRange(byte[] ip) {
+        if (ip.length == 4) {
+            return ip[0] == 0 || ((ip[0] & 0xFF) == 100 && (ip[1] & 0xC0) == 64);
+        }
+        return ip.length == 16 && (ip[0] & 0xFE) == 0xFC;
     }
 }
