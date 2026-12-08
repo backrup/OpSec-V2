@@ -32,6 +32,7 @@
 		"KeybindContentsMixin",
 		"TranslatableContentsMixin",
 		"ComponentSerializationMixin",
+		"FriendlyByteBufMixin",
 		"PacketDecoderMixin",
 		"PacketProcessorMixin",
 		"PacketUtilsMixin",

@@ -25,7 +25,34 @@ public class ComponentSerializationMixin {
         return new OpsecComponentCodec(original.call(name, body));
     }
 }
-//?} else {
+//?} elif >=1.20.3 {
+/*import backrup.opsecv2.protection.OpsecComponentCodec;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.serialization.Codec;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+import java.util.function.Function;
+
+// 1.20.3-1.20.4: same codec, built with ExtraCodecs.recursive. Covers decodes on the game
+// thread (sign/block entity NBT); network reads on the netty thread are tagged in FriendlyByteBufMixin.
+@Mixin(ComponentSerialization.class)
+public class ComponentSerializationMixin {
+
+    @WrapOperation(
+        method = "<clinit>",
+        at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/util/ExtraCodecs;recursive(Ljava/lang/String;Ljava/util/function/Function;)Lcom/mojang/serialization/Codec;"))
+    private static Codec<Component> opsec$wrapRecursive(String name,
+            Function<Codec<Component>, Codec<Component>> body,
+            Operation<Codec<Component>> original) {
+        return new OpsecComponentCodec(original.call(name, body));
+    }
+}
+*///?} else {
 /*
 import backrup.opsecv2.protection.OpsecFromPacketAccess;
 import com.google.gson.JsonDeserializationContext;

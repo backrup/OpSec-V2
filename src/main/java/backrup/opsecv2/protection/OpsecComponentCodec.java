@@ -29,7 +29,7 @@ public record OpsecComponentCodec(Codec<Component> wrapped) implements Codec<Com
         return wrapped.encode(input, ops, prefix);
     }
 
-    private static void markTree(Component component) {
+    public static void markTree(Component component) {
         if (component == null) return;
         ComponentContents contents = component.getContents();
         if (contents instanceof OpsecFromPacketAccess access) access.opsec$setFromPacket();
