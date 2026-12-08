@@ -27,7 +27,7 @@ public final class JarIntegrityChecker {
     /** Release jar names are {@code opsec-v2-<mc range>+v<mod version>.jar} (see build.gradle). */
     private static final String ASSET_PREFIX = "opsec-v2-";
 
-    private static final String RELEASES_BASE_URL = "https://api.github.com/repos/backrup/OpSec-V2/releases/tags/V";
+    private static final String RELEASES_BASE_URL = "https://api.github.com/repos/backrup/OpSec-V2/releases/tags/";
 
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -86,15 +86,10 @@ public final class JarIntegrityChecker {
 
                 // Step 4: Fetch the GitHub release matching the current mod version
                 String currentVersion = Opsec.getVersion();
-                HttpRequest request = HttpRequest.newBuilder()
-                        .uri(URI.create(RELEASES_BASE_URL + currentVersion))
-                        .header("User-Agent", "OpSec-V2/" + currentVersion)
-                        .header("Accept", "application/vnd.github.v3+json")
-                        .timeout(Duration.ofSeconds(10))
-                        .GET()
-                        .build();
-
-                HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response = fetchRelease("V" + currentVersion, currentVersion);
+                if (response.statusCode() == 404) {
+                    response = fetchRelease("v" + currentVersion, currentVersion);
+                }
 
                 if (response.statusCode() == 404) {
                     // No release for this version — dev/unreleased build
@@ -148,6 +143,17 @@ public final class JarIntegrityChecker {
                 checkComplete = true;
             }
         });
+    }
+
+    private static HttpResponse<String> fetchRelease(String tag, String currentVersion) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(RELEASES_BASE_URL + tag))
+                .header("User-Agent", "OpSec-V2/" + currentVersion)
+                .header("Accept", "application/vnd.github.v3+json")
+                .timeout(Duration.ofSeconds(10))
+                .GET()
+                .build();
+        return HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     /**
