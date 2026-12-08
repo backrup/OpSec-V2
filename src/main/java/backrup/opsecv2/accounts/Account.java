@@ -25,6 +25,11 @@ public interface Account {
 
     JsonObject toJson();
 
+    /** Export files keep tokens in plaintext so they can be imported on another machine. */
+    default JsonObject toExportJson() {
+        return toJson();
+    }
+
     /**
      * Whether this is a cracked/offline account (no authentication).
      */

@@ -96,8 +96,8 @@ public class AddAccountScreen extends Screen {
     }
     
     private void addAccount() {
-        String token = tokenInput.getValue().trim();
-        String refreshToken = refreshTokenInput.getValue().trim();
+        String token = SessionAccount.normalizeToken(tokenInput.getValue());
+        String refreshToken = SessionAccount.normalizeToken(refreshTokenInput.getValue());
         
         if (token.isEmpty()) {
             statusMessage = OpsecLang.component(OpsecStrings.ACCOUNT_ERROR_EMPTY_TOKEN);
@@ -123,7 +123,8 @@ public class AddAccountScreen extends Screen {
             SessionAccount account = refreshToken.isEmpty() 
                     ? new SessionAccount(token)
                     : new SessionAccount(token, refreshToken);
-            boolean valid = account.fetchInfo();
+            SessionAccount.ValidationResult result = account.fetchInfoWithRetry();
+            boolean valid = result == SessionAccount.ValidationResult.VALID;
             
             // Update UI on main thread
             Minecraft.getInstance().execute(() -> {
@@ -153,7 +154,11 @@ public class AddAccountScreen extends Screen {
                         this.onClose();
                     });
                 } else {
-                    statusMessage = OpsecLang.component(OpsecStrings.ACCOUNT_ERROR_INVALID_TOKEN);
+                    statusMessage = OpsecLang.component(switch (result) {
+                        case RATE_LIMITED -> OpsecStrings.ACCOUNT_ERROR_RATE_LIMITED;
+                        case ERROR -> OpsecStrings.ACCOUNT_ERROR_NETWORK;
+                        default -> OpsecStrings.ACCOUNT_ERROR_INVALID_TOKEN;
+                    });
                     if (statusLabel != null) {
                         statusLabel.setMessage(statusMessage);
                     }
@@ -162,7 +167,22 @@ public class AddAccountScreen extends Screen {
         });
     }
     
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+
+        // Update status label position to keep it centered
+        if (statusLabel != null && statusMessage != null && !statusMessage.getString().isEmpty()) {
+            int centerX = this.width / 2;
+            int centerY = this.height / 2;
+            int statusWidth = this.font.width(statusMessage);
+            statusLabel.setX(centerX - statusWidth / 2);
+            statusLabel.setY(centerY + 45);
+            statusLabel.setWidth(statusWidth);
+        }
+    }*/
+    //?} elif >=26.1 {
     /*@Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);

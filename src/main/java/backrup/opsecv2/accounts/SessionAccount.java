@@ -6,7 +6,9 @@ import backrup.opsecv2.mixin.client.MinecraftAccessor;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.minecraft.UserApiService;
+//? if <26.3 {
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
+//?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
@@ -38,6 +40,9 @@ public class SessionAccount implements Account {
     
     private String accessToken;
     private String refreshToken; // Optional - for automatic token renewal
+    // Kept as-is when decryption fails so saving doesn't wipe them
+    private String sealedAccessToken;
+    private String sealedRefreshToken;
     private String username;
     private String uuid;
     private long lastValidated;
@@ -86,6 +91,19 @@ public class SessionAccount implements Account {
      * Updates username and uuid if successful.
      * @return true if token is valid and profile was fetched
      */
+    private static final java.util.regex.Pattern JSON_ACCESS_TOKEN =
+            java.util.regex.Pattern.compile("\"(?:accessToken|access_token)\"\\s*:\\s*\"([^\"]+)\"");
+
+    /** Cleans up a pasted token: whitespace, quotes, "Bearer " prefix, or launcher JSON around it. */
+    public static String normalizeToken(String raw) {
+        if (raw == null) return "";
+        String s = raw.strip();
+        java.util.regex.Matcher json = JSON_ACCESS_TOKEN.matcher(s);
+        if (json.find()) s = json.group(1);
+        if (s.regionMatches(true, 0, "Bearer ", 0, 7)) s = s.substring(7);
+        return s.replaceAll("[\\s\"']", "");
+    }
+
     public boolean fetchInfo() {
         return fetchInfoWithResult() == ValidationResult.VALID;
     }
@@ -341,9 +359,26 @@ public class SessionAccount implements Account {
             
             // Set the new user/session
             accessor.opsec$setUser(newUser);
+            //? if >=26.4 {
+            /*// The presence connection is tied to the launch account's token, so close it on switch
+            var signaling = accessor.opsec$getSignalingClient();
+            if (signaling != null) {
+                signaling.close();
+                accessor.opsec$setSignalingClient(null);
+            }*/
+            //?}
             
             // Reinitialize authentication services
+            //? if >=26.4 {
+            /*com.mojang.authlib.services.MinecraftServicesDiscoveryService authService =
+                    com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(mc.getProxy(), false,
+                            net.minecraft.SharedConstants.getCurrentVersion().id());*/
+            //?} elif >=26.3 {
+            /*com.mojang.authlib.services.MinecraftServicesDiscoveryService authService =
+                    com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(mc.getProxy(), false);*/
+            //?} else {
             YggdrasilAuthenticationService authService = new YggdrasilAuthenticationService(mc.getProxy());
+            //?}
             
             // Reinitialize user API service (needed for chat signing)
             UserApiService userApiService = authService.createUserApiService(accessToken);
@@ -358,7 +393,12 @@ public class SessionAccount implements Account {
             accessor.opsec$setProfileKeyPairManager(profileKeyPairManager);
             
             // Reinitialize social manager
-            //? if >=26.2 {
+            //? if >=26.3 {
+            /*com.mojang.authlib.services.FriendsService friendsService = authService.createFriendsService(accessToken);
+            net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler updateHandler =
+                    new net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler(friendsService, mc);
+            PlayerSocialManager socialManager = new PlayerSocialManager(mc, userApiService, friendsService, updateHandler);*/
+            //?} elif >=26.2 {
             /*com.mojang.authlib.yggdrasil.FriendsService friendsService = authService.createFriendsService(accessToken);
             net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler updateHandler =
                     new net.minecraft.client.gui.screens.social.RemoteFriendListUpdateHandler(friendsService, mc);
@@ -828,11 +868,28 @@ public class SessionAccount implements Account {
     // JSON serialization
     @Override
     public JsonObject toJson() {
+        return toJson(true);
+    }
+
+    @Override
+    public JsonObject toExportJson() {
+        return toJson(false);
+    }
+
+    private JsonObject toJson(boolean seal) {
         JsonObject json = new JsonObject();
         json.addProperty("type", "session");
-        json.addProperty("accessToken", accessToken);
-        if (refreshToken != null && !refreshToken.isBlank()) {
-            json.addProperty("refreshToken", refreshToken);
+        String access = accessToken;
+        String refresh = refreshToken;
+        if (seal) {
+            access = (access == null || access.isEmpty()) && sealedAccessToken != null
+                    ? sealedAccessToken : TokenVault.seal(access, uuid, "accessToken");
+            refresh = (refresh == null || refresh.isBlank()) && sealedRefreshToken != null
+                    ? sealedRefreshToken : TokenVault.seal(refresh, uuid, "refreshToken");
+        }
+        json.addProperty("accessToken", access);
+        if (refresh != null && !refresh.isBlank()) {
+            json.addProperty("refreshToken", refresh);
         }
         json.addProperty("username", username);
         json.addProperty("uuid", uuid);
@@ -842,19 +899,33 @@ public class SessionAccount implements Account {
     }
     
     public static SessionAccount fromJson(JsonObject json) {
-        String token = json.has("accessToken") ? json.get("accessToken").getAsString() : "";
+        String storedToken = json.has("accessToken") ? json.get("accessToken").getAsString() : "";
         String username = json.has("username") ? json.get("username").getAsString() : "";
         String uuid = json.has("uuid") ? json.get("uuid").getAsString() : "";
-        
-        SessionAccount account = new SessionAccount(token, username, uuid);
+
+        String token = TokenVault.open(storedToken, uuid, "accessToken");
+        SessionAccount account = new SessionAccount(token != null ? token : "", username, uuid);
+        if (token == null) {
+            account.sealedAccessToken = storedToken;
+            account.lastError = "Saved token could not be decrypted (token key missing or changed)";
+        }
         if (json.has("refreshToken")) {
-            account.refreshToken = json.get("refreshToken").getAsString();
+            String storedRefresh = json.get("refreshToken").getAsString();
+            String refresh = TokenVault.open(storedRefresh, uuid, "refreshToken");
+            if (refresh != null) {
+                account.refreshToken = refresh;
+            } else {
+                account.sealedRefreshToken = storedRefresh;
+            }
         }
         if (json.has("lastValidated")) {
             account.lastValidated = json.get("lastValidated").getAsLong();
         }
         if (json.has("valid")) {
             account.valid = json.get("valid").getAsBoolean();
+        }
+        if (account.sealedAccessToken != null) {
+            account.valid = false;
         }
         return account;
     }

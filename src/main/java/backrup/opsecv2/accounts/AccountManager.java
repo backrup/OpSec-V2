@@ -194,7 +194,7 @@ public class AccountManager {
         JsonObject json = new JsonObject();
         JsonArray accountsArray = new JsonArray();
         for (Account account : accounts) {
-            accountsArray.add(account.toJson());
+            accountsArray.add(account.toExportJson());
         }
         json.add("accounts", accountsArray);
         return GSON.toJson(json);
